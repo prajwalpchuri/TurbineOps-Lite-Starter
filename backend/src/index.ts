@@ -1,136 +1,118 @@
-import 'dotenv-flow/config';
-import express from 'express';
-import cors from 'cors';
-import { readFileSync } from 'fs';
-import path from 'path';
-import swaggerUi from 'swagger-ui-express';
-import yaml from 'yaml';
-import { ApolloServer } from 'apollo-server-express';
-import { PrismaClient } from '@prisma/client';
-import { MongoClient } from 'mongodb';
+import 'dotenv-flow/config'
+import express from 'express'
+import cors from 'cors'
+import { readFileSync } from 'fs'
+import path from 'path'
+import swaggerUi from 'swagger-ui-express'
+import yaml from 'yaml'
+import { ApolloServer } from 'apollo-server-express'
+import { PrismaClient } from '@prisma/client'
+import { MongoClient } from 'mongodb'
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+import authRoutes from './routes/auth.js'
+import turbinesRoutes from './routes/turbines.js'
+import inspectionsRoutes from './routes/inspections.js'
+import findingsRoutes from './routes/findings.js'
+import logsRoutes, { setMongoConnection } from './routes/logs.js'
 
-// Health
-app.get('/api/healthz', (_req, res) => res.json({ ok: true }));
+const app = express()
+app.use(cors())
+app.use(express.json())
 
-// Swagger
-const openapiPath = path.join(process.cwd(), 'openapi.yaml');
-const openapiDoc = yaml.parse(readFileSync(openapiPath, 'utf8'));
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiDoc));
+app.get('/api/healthz', (_req, res) => res.json({ ok: true }))
 
-// Prisma
-const prisma = new PrismaClient();
+const openapiPath = path.join(process.cwd(), 'openapi.yaml')
+const openapiDoc = yaml.parse(readFileSync(openapiPath, 'utf8'))
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiDoc))
 
-// Mongo
-const mongoUrl = process.env.MONGO_URL || 'mongodb://localhost:27017';
-const mongoDbName = process.env.MONGO_DB || 'turbineops';
-let mongoClient: MongoClient | null = null;
-(async () => {
+const prisma = new PrismaClient()
+
+const mongoUrl = process.env.MONGO_URL || 'mongodb://localhost:27017'
+const mongoDbName = process.env.MONGO_DB || 'turbineops'
+let mongoClient: MongoClient
+;(async () => {
   try {
-    mongoClient = new MongoClient(mongoUrl);
-    await mongoClient.connect();
-    console.log('Mongo connected');
+    mongoClient = new MongoClient(mongoUrl)
+    await mongoClient.connect()
+    console.log('Mongo connected')
+    setMongoConnection(mongoClient, mongoDbName)
   } catch (e) {
-    console.warn('Mongo unavailable yet:', (e as Error).message);
+    console.warn('Mongo unavailable yet:', (e as Error).message)
   }
-})();
+})()
 
-// Simple REST stubs
-app.get('/api/turbines', async (_req, res) => {
-  const data = await prisma.turbine.findMany({ take: 50 });
-  res.json(data);
-});
+app.use('/api/auth', authRoutes)
+app.use('/api/turbines', turbinesRoutes)
+app.use('/api/inspections', inspectionsRoutes)
+app.use('/api/findings', findingsRoutes)
+app.use('/api/logs', logsRoutes)
 
-app.post('/api/turbines', async (req, res) => {
-  const { name, manufacturer, mwRating, lat, lng } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'name required' });
-  const t = await prisma.turbine.create({ data: { name, manufacturer, mwRating, lat, lng } });
-  res.status(201).json(t);
-});
-
-// SSE for plan notifications
-const sseClients = new Set<any>();
+const sseClients = new Set<any>()
 app.get('/api/events', (req, res) => {
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.setHeader('Connection', 'keep-alive');
-  res.flushHeaders();
+  res.setHeader('Content-Type', 'text/event-stream')
+  res.setHeader('Cache-Control', 'no-cache')
+  res.setHeader('Connection', 'keep-alive')
+  res.flushHeaders()
   res.write(`event: ping
 data: ok
 
-`);
-  sseClients.add(res);
-  req.on('close', () => sseClients.delete(res));
-});
+`)
+  sseClients.add(res)
+  req.on('close', () => sseClients.delete(res))
+})
 
 function notifyPlan(inspectionId: string) {
   for (const client of sseClients) {
     client.write(`event: plan
 data: ${JSON.stringify({ inspectionId, at: new Date().toISOString() })}
 
-`);
+`)
   }
 }
 
-// GraphQL
-const typeDefs = readFileSync(path.join(process.cwd(), 'src/graphql/schema.graphql'), 'utf8');
-const resolvers = {
-  Query: {
-    inspection: async (_: any, { id }: any) => prisma.inspection.findUnique({
-      where: { id },
-      include: { turbine: true, findings: true, repairPlan: true },
-    }),
-    repairPlan: async (_: any, { inspectionId }: any) => prisma.repairPlan.findUnique({ where: { inspectionId } }),
-  },
-  Mutation: {
-    generateRepairPlan: async (_: any, { inspectionId }: any) => {
-      const inspection = await prisma.inspection.findUnique({ where: { id: inspectionId }, include: { findings: true } });
-      if (!inspection) throw new Error('Inspection not found');
+import { resolvers } from './graphql/resolvers.js'
+import jwt from 'jsonwebtoken'
 
-      // Severity rule: if category=BLADE_DAMAGE and notes contain "crack", min severity=4
-      const adjusted = inspection.findings.map(f => {
-        const hasCrack = (f.notes || '').toLowerCase().includes('crack');
-        const severity = (f.category === 'BLADE_DAMAGE' && `${hasCrack}`) ? Math.max(4, f.severity) : f.severity;
-        return { ...f, severity };
-      });
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change'
 
-      const total = adjusted.reduce((s, f) => s + Number(f.estimatedCost || 0), 0);
-      const maxSeverity = Math.max(0, ...adjusted.map(f => f.severity));
-      const priority = maxSeverity >= 5 ? 'HIGH' : (maxSeverity >= 3 ? 'MEDIUM' : 'LOW');
+const typeDefs = readFileSync(path.join(process.cwd(), 'src/graphql/schema.graphql'), 'utf8')
 
-      const plan = await prisma.repairPlan.upsert({
-        where: { inspectionId },
-        update: { priority: priority as any, totalEstimatedCost: total, snapshotJson: adjusted },
-        create: { inspectionId, priority: priority as any, totalEstimatedCost: total, snapshotJson: adjusted },
-      });
+const server = new ApolloServer({
+  typeDefs,
+  resolvers,
+  context: async ({ req }) => {
+    let user = undefined
 
-      notifyPlan(inspectionId);
-
-      // mongo log (best-effort)
+    // Extract user from JWT token if present
+    const authHeader = req.headers.authorization
+    if (authHeader && authHeader.startsWith('Bearer ')) {
       try {
-        if (mongoClient) {
-          const db = mongoClient.db(mongoDbName);
-          await db.collection('ingestion_logs').insertOne({
-            kind: 'PLAN_GENERATED',
-            inspectionId,
-            at: new Date(),
-            total,
-            priority,
-          });
+        const token = authHeader.substring(7)
+        const decoded = jwt.verify(token, JWT_SECRET) as { userId: string }
+        const foundUser = await prisma.user.findUnique({
+          where: { id: decoded.userId },
+          select: { id: true, email: true, role: true }
+        })
+        if (foundUser) {
+          user = foundUser
         }
-      } catch {}
+      } catch (error) {
+        // Invalid token - user remains undefined
+      }
+    }
 
-      return plan;
-    },
-  },
-};
+    return {
+      prisma,
+      mongoClient,
+      mongoDbName,
+      notifyPlan,
+      user
+    }
+  }
+})
 
-const server = new ApolloServer({ typeDefs, resolvers });
-await server.start();
-server.applyMiddleware({ app, path: '/graphql' });
+await server.start()
+server.applyMiddleware({ app, path: '/graphql' })
 
-const port = Number(process.env.PORT || 4000);
-app.listen(port, () => console.log(`Backend on http://localhost:${port}`));
+const port = Number(process.env.PORT || 4000)
+app.listen(port, () => console.log(`Backend on http://localhost:${port}`))
