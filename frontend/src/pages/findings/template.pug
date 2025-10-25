@@ -1,0 +1,136 @@
+v-card.mt-12
+  v-card-title
+    h1 Findings
+  v-card-text
+    v-row.justify-center
+      v-col.v-col-6.text-center
+        h3(v-if= "createMode && canCreateOrUpdateFinding") Create New Finding
+        h3(v-if="!createMode && canCreateOrUpdateFinding") Update Finding
+    v-row.mt-4(
+      v-if = "canCreateOrUpdateFinding"
+    )
+      v-col.v-col-6
+        v-text-field(
+          :disabled          = "!createMode"
+          label              = "ID"
+          variant            = "outlined"
+          v-model            = "finding.id"
+          clearable
+        )
+      v-col.v-col-6
+        v-autocomplete(
+          label              = "Inspection*"
+          variant            = "outlined"
+          v-model            = "finding.inspectionId"
+          :items             = "inspectionOptions"
+          clearable
+        )
+    v-row.mt-2(
+      v-if = "canCreateOrUpdateFinding"
+    )
+      v-col.v-col-6
+        v-autocomplete(
+          label              = "Category*"
+          variant            = "outlined"
+          v-model            = "finding.category"
+          :items             = "categoryOptions"
+          clearable
+        )
+      v-col.v-col-6
+        v-autocomplete(
+          label              = "Severity*"
+          variant            = "outlined"
+          v-model            = "finding.severity"
+          :items             = "severityOptions"
+          hint               = "Scale from 1 (minor) to 10 (critical)"
+          persistent-hint
+          clearable
+        )
+    v-row.mt-2(
+      v-if = "canCreateOrUpdateFinding"
+    )
+      v-col.v-col-6
+        v-text-field(
+          label              = "Estimated Cost*"
+          type               = "number"
+          variant            = "outlined"
+          v-model            = "finding.estimatedCost"
+          prefix             = "$"
+          clearable
+        )
+      v-col.v-col-6
+        v-textarea(
+          label              = "Notes"
+          variant            = "outlined"
+          v-model            = "finding.notes"
+          rows               = "3"
+          clearable
+        )
+    v-row.my-2(
+      v-if = "canCreateOrUpdateFinding"
+    )
+      v-col.v-col-2(v-if="createMode")
+        v-btn(
+          @click    = "handleCreateFinding"
+          color     = "primary"
+          variant   = "flat"
+          :loading  = "isCreatingFinding"
+          block
+        ) Create Finding
+      v-col.v-col-2(v-if="!createMode")
+        v-btn(
+          @click    = "handleUpdateFinding"
+          color     = "primary"
+          variant   = "flat"
+          :loading  = "isUpdatingFinding"
+          block
+        ) Update Finding
+      v-col.v-col-2(v-if="!createMode")
+        v-btn(
+          @click    = "deleteDialog = true"
+          color     = "error"
+          variant   = "flat"
+          block
+        ) Delete Finding
+      v-col.ml-2.v-col-2
+        v-btn(
+          @click    = "handleClearForm"
+          color     = "error"
+          variant   = "flat"
+          block
+        ) {{ createMode ? 'Clear Form' : 'Cancel' }}
+    v-data-table.elevation-1(
+      :headers        = "headers"
+      :items          = "findingsForTable"
+      :items-per-page = "10"
+      @click:row      = "($event, row) => handleClickRow(row.item)"
+      class           = "elevation-1"
+    )
+      template(v-slot:item.estimatedCost="{ item }")
+        | ${{ item.estimatedCost.toLocaleString() }}
+v-dialog(
+  v-model   = "deleteDialog"
+  max-width = "300"
+)
+  v-card
+    v-card-title
+      h2 Delete Finding
+    v-card-text
+      p Are you sure you want to delete this finding?
+    v-card-actions
+      v-row
+        v-col.v-col-6
+          v-btn(
+            @click    = "handleDeleteFinding()"
+            color     = "error"
+            variant   = "flat"
+            :loading  = "isDeletingFinding"
+            block
+          ) Delete
+        v-col.v-col-6
+          v-btn(
+            @click  = "deleteDialog = false"
+            color   = "primary"
+            variant = "flat"
+            block
+          ) Cancel
