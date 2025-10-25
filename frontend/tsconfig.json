@@ -2,13 +2,21 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "ESNext",
-    "jsx": "react-jsx",
+    "jsx": "preserve",
     "moduleResolution": "Bundler",
     "strict": true,
     "baseUrl": ".",
-    "paths": {}
+    "paths": {},
+    "types": ["vite/client"]
   },
   "include": [
-    "src"
-  ]
+    "./**/*.ts",
+    "./**/*.d.ts",
+    "./**/*.tsx",
+    "./**/*.vue",
+    "vite.config.ts"
+  ],
+  "references": [{
+    "path": "./tsconfig.node.json"
+  }]
 }
