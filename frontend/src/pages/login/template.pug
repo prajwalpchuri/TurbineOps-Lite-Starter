@@ -1,0 +1,62 @@
+v-container.fill-height.background(
+  fluid
+)
+  v-row.justify-center
+    v-col.v-col-md-4
+      v-card.text-center.pa-4
+        v-card-title.text-h5
+          v-row
+            v-col.justify-center
+              span.text-h3.mb-4 TurbineOps Lite
+          v-row
+            v-col.justify-center
+              span.text-h5.mb-4 Login
+        v-row.fill-height.align-center
+          v-col
+            vee-form(
+              ref     = "form_login"
+              @submit = "loginUsingCredentials(credentials)"
+            )
+              vee-field(
+                name    = "email"
+                rules   = "required|email"
+                v-model = "credentials.email"
+                v-slot  = "{ errors, field }"
+              )
+                v-text-field.mb-1(
+                  v-bind          = "field"
+                  v-model         = "credentials.email"
+                  :placeholder    = "required(emailLabel)"
+                  variant         = "outlined"
+                  color           = "primary"
+                  :disabled       = "isLoggingIn"
+                  :error-messages = "errors"
+                  clearable
+                )
+              vee-field(
+                name    = "password"
+                rules   = "required"
+                v-model = "credentials.password"
+                v-slot  = "{ errors, field }"
+              )
+                v-text-field.mb-1(
+                  v-bind              = "field"
+                  v-model             = "credentials.password"
+                  :placeholder        = "required(passwordLabel)"
+                  variant             = "outlined"
+                  color               = "primary"
+                  :error-messages     = "errors"
+                  :type               = "showPassword ? 'text' : 'password'"
+                  :append-inner-icon  = "showPassword ? 'mdi-eye' : 'mdi-eye-off'"
+                  :disabled           = "isLoggingIn"
+                  @click:append-inner = "showPassword = !showPassword"
+                  clearable
+                )
+              v-btn.justify-start(
+                type         = "submit"
+                text         = "Login"
+                color        = "primary"
+                prepend-icon = "mdi-lock-outline"
+                :loading     = "isLoggingIn"
+                block
+              )
