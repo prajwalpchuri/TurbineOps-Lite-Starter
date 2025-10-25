@@ -1,22 +1,768 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
   title: TurbineOps Lite REST API
   version: 0.1.0
+  description: |
+    REST API for TurbineOps Lite - Wind Turbine Inspection Management System
+    
+    ## Authentication
+    Most endpoints require JWT authentication. Include the token in the Authorization header:
+    ```
+    Authorization: Bearer <token>
+    ```
+    
+    ## Roles
+    - **ADMIN**: Full access to all resources
+    - **ENGINEER**: Can create/update turbines, inspections, and findings
+    - **VIEWER**: Read-only access
+    
 servers:
   - url: http://localhost:4000/api
+    description: Local development server
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [ADMIN, ENGINEER, VIEWER]
+          
+    Turbine:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        manufacturer:
+          type: string
+        mwRating:
+          type: number
+        lat:
+          type: number
+        lng:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          
+    Inspection:
+      type: object
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+          format: date-time
+        inspectorName:
+          type: string
+        dataSource:
+          type: string
+          enum: [DRONE, MANUAL]
+        rawPackageUrl:
+          type: string
+        turbineId:
+          type: string
+        turbine:
+          $ref: '#/components/schemas/Turbine'
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+        repairPlan:
+          $ref: '#/components/schemas/RepairPlan'
+        createdAt:
+          type: string
+          format: date-time
+          
+    Finding:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+          enum: [BLADE_DAMAGE, LIGHTNING, EROSION, UNKNOWN]
+        severity:
+          type: integer
+          minimum: 1
+          maximum: 10
+        estimatedCost:
+          type: number
+        notes:
+          type: string
+        inspectionId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          
+    RepairPlan:
+      type: object
+      properties:
+        id:
+          type: string
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        totalEstimatedCost:
+          type: number
+        snapshotJson:
+          type: object
+        inspectionId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Log:
+      type: object
+      properties:
+        _id:
+          type: string
+        kind:
+          type: string
+        inspectionId:
+          type: string
+        at:
+          type: string
+          format: date-time
+        total:
+          type: number
+        priority:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+          
+    LogsResponse:
+      type: object
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Log'
+        total:
+          type: integer
+        limit:
+          type: integer
+        skip:
+          type: integer
+
 paths:
   /healthz:
     get:
       summary: Health check
+      tags: [System]
       responses:
         '200':
-          description: OK
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    
+  /auth/login:
+    post:
+      summary: Login and get JWT token
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /turbines:
     get:
-      summary: List turbines
+      summary: List all turbines
+      tags: [Turbines]
+      security:
+        - BearerAuth: []
       responses:
-        '200': { description: OK }
+        '200':
+          description: List of turbines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Turbine'
+        '401':
+          description: Unauthorized
     post:
-      summary: Create turbine
+      summary: Create a new turbine
+      tags: [Turbines]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: string
+                  description: Custom ID for the turbine
+                name:
+                  type: string
+                manufacturer:
+                  type: string
+                mwRating:
+                  type: number
+                lat:
+                  type: number
+                lng:
+                  type: number
       responses:
-        '201': { description: Created }
+        '201':
+          description: Turbine created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turbine'
+        '400':
+          description: Invalid input
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions
+          
+  /turbines/{id}:
+    get:
+      summary: Get turbine by ID
+      tags: [Turbines]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Turbine details with related inspections
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Turbine'
+                  - type: object
+                    properties:
+                      inspections:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Inspection'
+        '404':
+          description: Turbine not found
+        '401':
+          description: Unauthorized
+          
+    put:
+      summary: Update turbine
+      tags: [Turbines]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                manufacturer:
+                  type: string
+                mwRating:
+                  type: number
+                lat:
+                  type: number
+                lng:
+                  type: number
+      responses:
+        '200':
+          description: Turbine updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turbine'
+        '404':
+          description: Turbine not found
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions
+          
+    delete:
+      summary: Delete turbine
+      tags: [Turbines]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Turbine deleted
+        '404':
+          description: Turbine not found
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions (ADMIN only)
+          
+  /inspections:
+    get:
+      summary: List inspections with filtering
+      tags: [Inspections]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: turbineId
+          in: query
+          schema:
+            type: string
+        - name: dataSource
+          in: query
+          schema:
+            type: string
+            enum: [DRONE, MANUAL]
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: List of inspections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Inspection'
+        '401':
+          description: Unauthorized
+          
+    post:
+      summary: Create new inspection
+      tags: [Inspections]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, turbineId, date, dataSource]
+              properties:
+                id:
+                  type: string
+                  description: Custom ID for the inspection
+                turbineId:
+                  type: string
+                date:
+                  type: string
+                  description: Accepts flexible date formats (ISO, YYYY-MM-DD, etc.)
+                inspectorName:
+                  type: string
+                dataSource:
+                  type: string
+                  enum: [DRONE, MANUAL]
+                rawPackageUrl:
+                  type: string
+      responses:
+        '201':
+          description: Inspection created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspection'
+        '400':
+          description: Invalid input
+        '404':
+          description: Turbine not found
+        '409':
+          description: Overlapping inspection exists
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions
+          
+  /inspections/{id}:
+    get:
+      summary: Get inspection by ID
+      tags: [Inspections]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Inspection details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspection'
+        '404':
+          description: Inspection not found
+        '401':
+          description: Unauthorized
+          
+    put:
+      summary: Update inspection
+      tags: [Inspections]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  description: Accepts flexible date formats (ISO, YYYY-MM-DD, etc.)
+                inspectorName:
+                  type: string
+                dataSource:
+                  type: string
+                  enum: [DRONE, MANUAL]
+                rawPackageUrl:
+                  type: string
+      responses:
+        '200':
+          description: Inspection updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspection'
+        '404':
+          description: Inspection not found
+        '409':
+          description: Overlapping inspection exists
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions
+          
+    delete:
+      summary: Delete inspection
+      tags: [Inspections]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Inspection deleted
+        '404':
+          description: Inspection not found
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions (ADMIN only)
+          
+  /findings:
+    get:
+      summary: List findings with search
+      tags: [Findings]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: inspectionId
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [BLADE_DAMAGE, LIGHTNING, EROSION, UNKNOWN]
+        - name: search
+          in: query
+          description: Text search in notes field
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of findings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Finding'
+        '401':
+          description: Unauthorized
+          
+    post:
+      summary: Create new finding
+      tags: [Findings]
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, inspectionId, category, severity, estimatedCost]
+              properties:
+                id:
+                  type: string
+                  description: Custom ID for the finding
+                inspectionId:
+                  type: string
+                category:
+                  type: string
+                  enum: [BLADE_DAMAGE, LIGHTNING, EROSION, UNKNOWN]
+                severity:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                estimatedCost:
+                  type: number
+                notes:
+                  type: string
+      responses:
+        '201':
+          description: Finding created (severity may be adjusted by business rules)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Finding'
+        '400':
+          description: Invalid input
+        '404':
+          description: Inspection not found
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions
+          
+  /findings/{id}:
+    get:
+      summary: Get finding by ID
+      tags: [Findings]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Finding details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Finding'
+        '404':
+          description: Finding not found
+        '401':
+          description: Unauthorized
+          
+    put:
+      summary: Update finding
+      tags: [Findings]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  enum: [BLADE_DAMAGE, LIGHTNING, EROSION, UNKNOWN]
+                severity:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                estimatedCost:
+                  type: number
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Finding updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Finding'
+        '404':
+          description: Finding not found
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions
+          
+    delete:
+      summary: Delete finding
+      tags: [Findings]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Finding deleted
+        '404':
+          description: Finding not found
+        '401':
+          description: Unauthorized
+        '403':
+          description: Insufficient permissions
+          
+  /logs:
+    get:
+      summary: Get MongoDB ingestion logs
+      tags: [Logs]
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          description: Number of logs to return
+          schema:
+            type: integer
+            default: 100
+        - name: skip
+          in: query
+          description: Number of logs to skip (pagination offset)
+          schema:
+            type: integer
+            default: 0
+        - name: kind
+          in: query
+          description: Filter by log kind
+          schema:
+            type: string
+            example: PLAN_GENERATED
+      responses:
+        '200':
+          description: List of logs with pagination info
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogsResponse'
+        '401':
+          description: Unauthorized
+        '503':
+          description: MongoDB not available
+          
+  /events:
+    get:
+      summary: Server-Sent Events stream for real-time updates
+      tags: [Real-time]
+      description: |
+        Subscribe to real-time repair plan generation events.
+        Returns a stream of Server-Sent Events.
+      responses:
+        '200':
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
