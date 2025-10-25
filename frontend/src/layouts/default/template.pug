@@ -1,0 +1,28 @@
+router-view
+v-app-bar(
+  density      = "compact"
+  color        = "primary"
+  title        = "TurbineOps Lite"
+  :elevation    = "1"
+  :prominent    = "true"
+  :flat         = "true"
+  :rounded      = "true"
+  :shaped       = "true"
+  :tile         = "true"
+  :outlined     = "true"
+  :elevated     = "true"
+)
+  template(#append)
+    v-row
+      v-col
+        v-btn.mr-4(
+          prepend-icon = "mdi-lock-outline"
+          text         = "Logout"
+          @click       = "handleLogout"
+        )
+      v-col
+        v-btn.mr-4(
+          prepend-icon = "mdi-file-document-multiple"
+          text         = "Logs"
+          @click       = "handleLogsClick"
+        )
