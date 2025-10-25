@@ -1,0 +1,129 @@
+v-card.mt-12
+  v-card-title
+    h1 Inspections
+  v-card-text
+    v-row.justify-center
+      v-col.v-col-6.text-center
+        h3(v-if= "createMode && canCreateOrUpdateInspection") Create New Inspection
+        h3(v-if="!createMode && canCreateOrUpdateInspection") Update Inspection
+    v-row.mt-4(
+      v-if = "canCreateOrUpdateInspection"
+    )
+      v-col.v-col-6
+        v-text-field(
+          :disabled          = "!createMode"
+          label              = "ID"
+          variant            = "outlined"
+          v-model            = "inspection.id"
+          clearable
+        )
+      v-col.v-col-6
+        v-autocomplete(
+          label              = "Turbine*"
+          variant            = "outlined"
+          v-model            = "inspection.turbineId"
+          :items             = "turbineOptions"
+          clearable
+        )
+    v-row.mt-2(
+      v-if = "canCreateOrUpdateInspection"
+    )
+      v-col.v-col-6
+        v-text-field(
+          label              = "Date*"
+          type               = "date"
+          variant            = "outlined"
+          v-model            = "inspection.date"
+          clearable
+        )
+      v-col.v-col-6
+        v-text-field(
+          label              = "Inspector Name"
+          variant            = "outlined"
+          v-model            = "inspection.inspectorName"
+          clearable
+        )
+    v-row.mt-2(
+      v-if = "canCreateOrUpdateInspection"
+    )
+      v-col.v-col-6
+        v-autocomplete(
+          label              = "Data Source*"
+          variant            = "outlined"
+          v-model            = "inspection.dataSource"
+          :items             = "dataSourceOptions"
+          clearable
+        )
+      v-col.v-col-6
+        v-text-field(
+          label              = "Raw Package URL"
+          variant            = "outlined"
+          v-model            = "inspection.rawPackageUrl"
+          clearable
+        )
+    v-row.my-2(
+      v-if = "canCreateOrUpdateInspection"
+    )
+      v-col.v-col-2(v-if="createMode")
+        v-btn(
+          @click    = "handleCreateInspection"
+          color     = "primary"
+          variant   = "flat"
+          :loading  = "isCreatingInspection"
+          block
+        ) Create Inspection
+      v-col.v-col-2(v-if="!createMode")
+        v-btn(
+          @click    = "handleUpdateInspection"
+          color     = "primary"
+          variant   = "flat"
+          :loading  = "isUpdatingInspection"
+          block
+        ) Update Inspection
+      v-col.v-col-2(v-if="!createMode")
+        v-btn(
+          @click    = "deleteDialog = true"
+          color     = "error"
+          variant   = "flat"
+          block
+        ) Delete Inspection
+      v-col.ml-2.v-col-2
+        v-btn(
+          @click    = "handleClearForm"
+          color     = "error"
+          variant   = "flat"
+          block
+        ) {{ createMode ? 'Clear Form' : 'Cancel' }}
+    v-data-table.elevation-1(
+      :headers        = "headers"
+      :items          = "inspectionsForTable"
+      :items-per-page = "10"
+      @click:row      = "($event, row) => handleClickRow(row.item)"
+      class           = "elevation-1"
+    )
+v-dialog(
+  v-model   = "deleteDialog"
+  max-width = "300"
+)
+  v-card
+    v-card-title
+      h2 Delete Inspection
+    v-card-text
+      p Are you sure you want to delete this inspection?
+    v-card-actions
+      v-row
+        v-col.v-col-6
+          v-btn(
+            @click    = "handleDeleteInspection()"
+            color     = "error"
+            variant   = "flat"
+            :loading  = "isDeletingInspection"
+            block
+          ) Delete
+        v-col.v-col-6
+          v-btn(
+            @click  = "deleteDialog = false"
+            color   = "primary"
+            variant = "flat"
+            block
+          ) Cancel
