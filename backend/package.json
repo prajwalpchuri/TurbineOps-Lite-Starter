@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "dev": "node --loader ts-node/esm --watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node -r dotenv-flow/config dist/index.js",
     "lint": "eslint .",
     "test": "jest",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev --name init",
-    "prisma:deploy": "prisma migrate deploy",
+    "prisma:generate": "node -r dotenv-flow/config node_modules/.bin/prisma generate",
+    "prisma:migrate": "node -r dotenv-flow/config node_modules/.bin/prisma migrate dev --name init",
+    "prisma:deploy": "node -r dotenv-flow/config node_modules/.bin/prisma migrate deploy",
     "seed": "node --loader ts-node/esm src/seed.ts"
   },
   "dependencies": {
@@ -45,7 +45,6 @@
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.3",
     "ts-node": "^10.9.2",
-    "ts-node-dev": "^2.0.0",
     "typescript": "^5.6.2"
   }
 }
