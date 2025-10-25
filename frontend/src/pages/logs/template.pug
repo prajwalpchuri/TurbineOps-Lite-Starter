@@ -1,0 +1,103 @@
+v-card.mt-12
+  v-card-title
+    h1 Ingestion Logs
+  v-card-text
+    v-row.align-center.mt-4
+      v-col.v-col-4
+        v-autocomplete(
+          label               = "Filter by Kind"
+          variant             = "outlined"
+          v-model             = "kindFilter"
+          :items              = "kindOptions"
+          @update:model-value = "handleFilterChange"
+          density             = "compact"
+          clearable
+        )
+    v-data-table.elevation-1(
+      :headers        = "headers"
+      :items          = "logsForTable"
+      :items-per-page = "itemsPerPage"
+      :loading        = "isLoadingLogs"
+      @click:row      = "($event, row) => handleClickRow(row.item)"
+    )
+      template(v-slot:item.kind="{ item }")
+        v-chip(
+          color = "success"
+          size  = "small"
+        ) {{ item.kind }}
+
+v-dialog(
+  v-model   = "detailDialog"
+  max-width = "700"
+)
+  v-card(v-if="selectedLog")
+    v-card-title
+      h2 Log Details
+      v-spacer
+      v-btn(
+        icon    = "mdi-close"
+        @click  = "handleCloseDetail"
+        variant = "text"
+      )
+    v-card-text.mt-4
+      v-row
+        v-col.v-col-6
+          v-text-field(
+            label        = "ID"
+            :model-value = "selectedLog._id"
+            variant      = "outlined"
+            readonly
+          )
+        v-col.v-col-6
+          v-text-field(
+            label        = "Kind"
+            :model-value = "selectedLog.kind"
+            variant      = "outlined"
+            readonly
+          )
+      v-row
+        v-col.v-col-6
+          v-text-field(
+            label        = "Inspection ID"
+            :model-value = "selectedLog.inspectionId"
+            variant      = "outlined"
+            readonly
+          )
+        v-col.v-col-6
+          v-text-field(
+            label        = "Timestamp"
+            :model-value = "new Date(selectedLog.at).toLocaleString()"
+            variant      = "outlined"
+            readonly
+          )
+      v-row(v-if="selectedLog.total !== undefined")
+        v-col.v-col-6
+          v-text-field(
+            label        = "Total Cost"
+            :model-value = "`$${selectedLog.total.toLocaleString()}`"
+            variant      = "outlined"
+            readonly
+          )
+        v-col.v-col-6
+          v-text-field(
+            label        = "Priority"
+            :model-value = "selectedLog.priority || 'N/A'"
+            variant      = "outlined"
+            readonly
+          )
+      v-row
+        v-col
+          v-textarea(
+            label        = "Full Log Data (JSON)"
+            :model-value = "formatJson(selectedLog)"
+            variant      = "outlined"
+            rows         = "10"
+            readonly
+          )
+    v-card-actions
+      v-spacer
+      v-btn(
+        @click  = "handleCloseDetail"
+        color   = "primary"
+        variant = "flat"
+      ) Close
