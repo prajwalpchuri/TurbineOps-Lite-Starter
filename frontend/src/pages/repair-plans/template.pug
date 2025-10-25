@@ -99,6 +99,7 @@ v-dialog(
           )
     v-card-actions
       v-btn(
+        v-if     = "canDeleteRepairPlan"
         @click   = "deleteDialog = true"
         color    = "error"
         variant  = "flat"

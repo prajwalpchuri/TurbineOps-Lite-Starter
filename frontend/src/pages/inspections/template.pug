@@ -80,7 +80,7 @@ v-card.mt-12
           :loading  = "isUpdatingInspection"
           block
         ) Update Inspection
-      v-col.v-col-2(v-if="!createMode")
+      v-col.v-col-2(v-if="!createMode && canDeleteInspection")
         v-btn(
           @click    = "deleteDialog = true"
           color     = "error"

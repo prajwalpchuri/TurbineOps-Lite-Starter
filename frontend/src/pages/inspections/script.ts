@@ -40,6 +40,9 @@ export default defineComponent({
     },
     canCreateOrUpdateInspection() {
       return this.loggedInUserRole === "ADMIN" || this.loggedInUserRole === "ENGINEER"
+    },
+    canDeleteInspection() {
+      return this.loggedInUserRole === "ADMIN"
     }
   },
   methods: {

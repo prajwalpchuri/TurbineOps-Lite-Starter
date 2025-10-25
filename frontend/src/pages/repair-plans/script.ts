@@ -40,6 +40,9 @@ export default defineComponent({
     canCreateRepairPlan() {
       return this.loggedInUserRole === "ADMIN" || this.loggedInUserRole === "ENGINEER"
     },
+    canDeleteRepairPlan() {
+      return this.loggedInUserRole === "ADMIN"
+    },
     inspectionOptions() {
       const planInspectionIds = new Set(this.repairPlans.map(p => p.inspectionId))
       return this.inspections

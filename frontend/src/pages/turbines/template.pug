@@ -78,7 +78,7 @@ v-card.mt-12
           variant   = "flat"
           block
         ) Update Turbine
-      v-col.v-col-2(v-if="!createMode && canCreateOrUpdateTurbine")
+      v-col.v-col-2(v-if="!createMode && canDeleteTurbine")
         v-btn(
           @click    = "deleteDialog = true"
           color     = "error"

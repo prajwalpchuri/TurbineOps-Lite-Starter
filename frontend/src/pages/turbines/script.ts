@@ -32,6 +32,9 @@ export default defineComponent({
     ]),
     canCreateOrUpdateTurbine() {
       return this.loggedInUserRole === "ADMIN" || this.loggedInUserRole === "ENGINEER"
+    },
+    canDeleteTurbine() {
+      return this.loggedInUserRole === "ADMIN"
     }
   },
   methods: {
