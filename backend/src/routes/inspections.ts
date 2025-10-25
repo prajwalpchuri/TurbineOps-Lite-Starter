@@ -22,9 +22,9 @@ const updateInspectionSchema = z.object({
   rawPackageUrl: z.string().url().optional()
 })
 
-router.get('/', authenticate, async (req: AuthRequest, res) => {
+router.get('/', authenticate, async (request: AuthRequest, response) => {
   try {
-    const { turbineId, dataSource, startDate, endDate, search } = req.query
+    const { turbineId, dataSource, startDate, endDate, search } = request.query
 
     const where: any = {}
 
@@ -56,16 +56,16 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
       orderBy: { date: 'desc' }
     })
 
-    res.json(inspections)
+    response.json(inspections)
   } catch (error) {
     console.error('Error fetching inspections:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.get('/:id', authenticate, async (req: AuthRequest, res) => {
+router.get('/:id', authenticate, async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
+    const { id } = request.params
 
     const inspection = await prisma.inspection.findUnique({
       where: { id },
@@ -77,26 +77,26 @@ router.get('/:id', authenticate, async (req: AuthRequest, res) => {
     })
 
     if (!inspection) {
-      return res.status(404).json({ error: 'Inspection not found' })
+      return response.status(404).json({ error: 'Inspection not found' })
     }
 
-    res.json(inspection)
+    response.json(inspection)
   } catch (error) {
     console.error('Error fetching inspection:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthRequest, res) => {
+router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (request: AuthRequest, response) => {
   try {
-    const data = createInspectionSchema.parse(req.body)
+    const data = createInspectionSchema.parse(request.body)
 
     const turbine = await prisma.turbine.findUnique({
       where: { id: data.turbineId }
     })
 
     if (!turbine) {
-      return res.status(404).json({ error: 'Turbine not found' })
+      return response.status(404).json({ error: 'Turbine not found' })
     }
 
     const inspectionDate = new Date(data.date)
@@ -116,7 +116,7 @@ router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthR
     })
 
     if (existingInspection) {
-      return res.status(409).json({ 
+      return response.status(409).json({ 
         error: 'An inspection already exists for this turbine on this date',
         existingInspectionId: existingInspection.id
       })
@@ -137,24 +137,24 @@ router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthR
       }
     })
 
-    res.status(201).json(inspection)
+    response.status(201).json(inspection)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors })
+      return response.status(400).json({ error: 'Invalid input', details: error.errors })
     }
     console.error('Error creating inspection:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthRequest, res) => {
+router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
-    const data = updateInspectionSchema.parse(req.body)
+    const { id } = request.params
+    const data = updateInspectionSchema.parse(request.body)
 
     const existing = await prisma.inspection.findUnique({ where: { id } })
     if (!existing) {
-      return res.status(404).json({ error: 'Inspection not found' })
+      return response.status(404).json({ error: 'Inspection not found' })
     }
 
     if (data.date) {
@@ -176,7 +176,7 @@ router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: Aut
       })
 
       if (overlapping) {
-        return res.status(409).json({ 
+        return response.status(409).json({ 
           error: 'An inspection already exists for this turbine on this date'
         })
       }
@@ -198,31 +198,31 @@ router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: Aut
       }
     })
 
-    res.json(inspection)
+    response.json(inspection)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors })
+      return response.status(400).json({ error: 'Invalid input', details: error.errors })
     }
     console.error('Error updating inspection:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.delete('/:id', authenticate, authorize('ADMIN'), async (req: AuthRequest, res) => {
+router.delete('/:id', authenticate, authorize('ADMIN'), async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
+    const { id } = request.params
 
     const existing = await prisma.inspection.findUnique({ where: { id } })
     if (!existing) {
-      return res.status(404).json({ error: 'Inspection not found' })
+      return response.status(404).json({ error: 'Inspection not found' })
     }
 
     await prisma.inspection.delete({ where: { id } })
 
-    res.status(204).send()
+    response.status(204).send()
   } catch (error) {
     console.error('Error deleting inspection:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 

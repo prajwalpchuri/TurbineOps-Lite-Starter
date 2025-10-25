@@ -12,16 +12,16 @@ export function setMongoConnection(client: MongoClient | null, dbName: string) {
   mongoDbName = dbName
 }
 
-router.get('/', authenticate, async (req: AuthRequest, res) => {
+router.get('/', authenticate, async (request: AuthRequest, response) => {
   try {
     if (!mongoClient) {
-      return res.status(503).json({
+      return response.status(503).json({
         error: 'MongoDB not available',
         logs: []
       })
     }
 
-    const { limit = '100', skip = '0', kind } = req.query
+    const { limit = '100', skip = '0', kind } = request.query
 
     const db = mongoClient.db(mongoDbName)
     const collection = db.collection('ingestion_logs')
@@ -40,7 +40,7 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
 
     const total = await collection.countDocuments(filter)
 
-    res.json({
+    response.json({
       logs,
       total,
       limit: Number(limit),
@@ -48,7 +48,7 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
     })
   } catch (error) {
     console.error('Error fetching logs:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 

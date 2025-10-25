@@ -13,23 +13,23 @@ const loginSchema = z.object({
   password: z.string().min(6)
 })
 
-router.post('/login', async (req, res) => {
+router.post('/login', async (request, response) => {
   try {
-    const { email, password } = loginSchema.parse(req.body)
+    const { email, password } = loginSchema.parse(request.body)
 
     const user = await prisma.user.findUnique({ where: { email } })
     if (!user) {
-      return res.status(401).json({ error: 'Invalid credentials' })
+      return response.status(401).json({ error: 'Invalid credentials' })
     }
 
     const valid = await bcrypt.compare(password, user.passwordHash)
     if (!valid) {
-      return res.status(401).json({ error: 'Invalid credentials' })
+      return response.status(401).json({ error: 'Invalid credentials' })
     }
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '7d' })
 
-    res.json({
+    response.json({
       token,
       user: {
         id: user.id,
@@ -40,9 +40,9 @@ router.post('/login', async (req, res) => {
     })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors })
+      return response.status(400).json({ error: 'Invalid input', details: error.errors })
     }
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 

@@ -22,9 +22,9 @@ const updateFindingSchema = z.object({
   notes: z.string().optional()
 })
 
-router.get('/', authenticate, async (req: AuthRequest, res) => {
+router.get('/', authenticate, async (request: AuthRequest, response) => {
   try {
-    const { inspectionId, category, search } = req.query
+    const { inspectionId, category, search } = request.query
 
     const where: any = {}
 
@@ -55,16 +55,16 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
       orderBy: { createdAt: 'desc' },
     })
 
-    res.json(findings)
+    response.json(findings)
   } catch (error) {
     console.error('Error fetching findings:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.get('/:id', authenticate, async (req: AuthRequest, res) => {
+router.get('/:id', authenticate, async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
+    const { id } = request.params
 
     const finding = await prisma.finding.findUnique({
       where: { id },
@@ -78,26 +78,26 @@ router.get('/:id', authenticate, async (req: AuthRequest, res) => {
     })
 
     if (!finding) {
-      return res.status(404).json({ error: 'Finding not found' })
+      return response.status(404).json({ error: 'Finding not found' })
     }
 
-    res.json(finding)
+    response.json(finding)
   } catch (error) {
     console.error('Error fetching finding:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthRequest, res) => {
+router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (request: AuthRequest, response) => {
   try {
-    const data = createFindingSchema.parse(req.body)
+    const data = createFindingSchema.parse(request.body)
 
     const inspection = await prisma.inspection.findUnique({
       where: { id: data.inspectionId }
     })
 
     if (!inspection) {
-      return res.status(404).json({ error: 'Inspection not found' })
+      return response.status(404).json({ error: 'Inspection not found' })
     }
 
     let severity = data.severity
@@ -123,24 +123,24 @@ router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthR
       }
     })
 
-    res.status(201).json(finding)
+    response.status(201).json(finding)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors })
+      return response.status(400).json({ error: 'Invalid input', details: error.errors })
     }
     console.error('Error creating finding:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthRequest, res) => {
+router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
-    const data = updateFindingSchema.parse(req.body)
+    const { id } = request.params
+    const data = updateFindingSchema.parse(request.body)
 
     const existing = await prisma.finding.findUnique({ where: { id } })
     if (!existing) {
-      return res.status(404).json({ error: 'Finding not found' })
+      return response.status(404).json({ error: 'Finding not found' })
     }
 
     const updateData: any = {}
@@ -172,31 +172,31 @@ router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: Aut
       }
     })
 
-    res.json(finding)
+    response.json(finding)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors })
+      return response.status(400).json({ error: 'Invalid input', details: error.errors })
     }
     console.error('Error updating finding:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.delete('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthRequest, res) => {
+router.delete('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
+    const { id } = request.params
 
     const existing = await prisma.finding.findUnique({ where: { id } })
     if (!existing) {
-      return res.status(404).json({ error: 'Finding not found' })
+      return response.status(404).json({ error: 'Finding not found' })
     }
 
     await prisma.finding.delete({ where: { id } })
 
-    res.status(204).send()
+    response.status(204).send()
   } catch (error) {
     console.error('Error deleting finding:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 

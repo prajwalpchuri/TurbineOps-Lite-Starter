@@ -23,21 +23,21 @@ const updateTurbineSchema = z.object({
   lng: z.number().min(-180).max(180).optional()
 })
 
-router.get('/', authenticate, async (req: AuthRequest, res) => {
+router.get('/', authenticate, async (request: AuthRequest, response) => {
   try {
     const turbines = await prisma.turbine.findMany({
       orderBy: { createdAt: 'desc' }
     })
-    res.json(turbines)
+    response.json(turbines)
   } catch (error) {
     console.error('Error fetching turbines:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.get('/:id', authenticate, async (req: AuthRequest, res) => {
+router.get('/:id', authenticate, async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
+    const { id } = request.params
     const turbine = await prisma.turbine.findUnique({
       where: { id },
       include: {
@@ -52,19 +52,19 @@ router.get('/:id', authenticate, async (req: AuthRequest, res) => {
     })
 
     if (!turbine) {
-      return res.status(404).json({ error: 'Turbine not found' })
+      return response.status(404).json({ error: 'Turbine not found' })
     }
 
-    res.json(turbine)
+    response.json(turbine)
   } catch (error) {
     console.error('Error fetching turbine:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthRequest, res) => {
+router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (request: AuthRequest, response) => {
   try {
-    const data = createTurbineSchema.parse(req.body)
+    const data = createTurbineSchema.parse(request.body)
 
     const turbine = await prisma.turbine.create({
       data: {
@@ -77,24 +77,24 @@ router.post('/', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthR
       }
     })
 
-    res.status(201).json(turbine)
+    response.status(201).json(turbine)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors })
+      return response.status(400).json({ error: 'Invalid input', details: error.errors })
     }
     console.error('Error creating turbine:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: AuthRequest, res) => {
+router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
-    const data = updateTurbineSchema.parse(req.body)
+    const { id } = request.params
+    const data = updateTurbineSchema.parse(request.body)
 
     const existing = await prisma.turbine.findUnique({ where: { id } })
     if (!existing) {
-      return res.status(404).json({ error: 'Turbine not found' })
+      return response.status(404).json({ error: 'Turbine not found' })
     }
 
     const updateData: any = {}
@@ -109,31 +109,31 @@ router.put('/:id', authenticate, authorize('ADMIN', 'ENGINEER'), async (req: Aut
       data: updateData
     })
 
-    res.json(turbine)
+    response.json(turbine)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: 'Invalid input', details: error.errors })
+      return response.status(400).json({ error: 'Invalid input', details: error.errors })
     }
     console.error('Error updating turbine:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.delete('/:id', authenticate, authorize('ADMIN'), async (req: AuthRequest, res) => {
+router.delete('/:id', authenticate, authorize('ADMIN'), async (request: AuthRequest, response) => {
   try {
-    const { id } = req.params
+    const { id } = request.params
 
     const existing = await prisma.turbine.findUnique({ where: { id } })
     if (!existing) {
-      return res.status(404).json({ error: 'Turbine not found' })
+      return response.status(404).json({ error: 'Turbine not found' })
     }
 
     await prisma.turbine.delete({ where: { id } })
 
-    res.status(204).send()
+    response.status(204).send()
   } catch (error) {
     console.error('Error deleting turbine:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    response.status(500).json({ error: 'Internal server error' })
   }
 })
 
