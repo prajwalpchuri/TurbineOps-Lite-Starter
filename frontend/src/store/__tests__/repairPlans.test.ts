@@ -169,8 +169,8 @@ describe("useRepairPlansStore", () => {
   it("should subscribe to repair plan updates", () => {
     const mockEventSource = {
       addEventListener: vi.fn(),
-      close            : vi.fn(),
-      onerror          : null as any
+      close           : vi.fn(),
+      onerror         : null as any
     }
 
     // Create mock constructor
@@ -194,7 +194,7 @@ describe("useRepairPlansStore", () => {
   it("should unsubscribe from repair plan updates", () => {
     const mockEventSource = {
       addEventListener: vi.fn(),
-      close            : vi.fn()
+      close           : vi.fn()
     }
 
     store._eventSource = mockEventSource as any
@@ -210,9 +210,9 @@ describe("useRepairPlansStore", () => {
       close: vi.fn()
     }
 
-    store._repairPlans   = mockRepairPlans
+    store._repairPlans    = mockRepairPlans
     store._generatingPlan = true
-    store._eventSource   = mockEventSource as any
+    store._eventSource    = mockEventSource as any
 
     store.reset()
 
