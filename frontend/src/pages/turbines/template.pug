@@ -1,0 +1,127 @@
+v-card.mt-12
+  v-card-title
+    h1 Turbines
+  v-card-text
+    v-row.justify-center
+      v-col.v-col-6.text-center
+        h3(v-if= "createMode && canCreateOrUpdateTurbine") Create New Turbine
+        h3(v-if= "!createMode && canCreateOrUpdateTurbine") Update Turbine
+    v-row.mt-4(
+      v-if = "canCreateOrUpdateTurbine"
+    )
+      v-col.v-col-6
+        v-text-field(
+          :disabled          = "!createMode"
+          label              = "ID"
+          variant            = "outlined"
+          v-model            = "turbine.id"
+          clearable
+        )
+      v-col.v-col-6
+        v-text-field(
+          label              = "Name*"
+          variant            = "outlined"
+          v-model            = "turbine.name"
+          clearable
+        )
+    v-row.mt-2(
+      v-if = "canCreateOrUpdateTurbine"
+    )
+      v-col.v-col-6
+        v-text-field(
+          label              = "Manufacturer"
+          v-model            = "turbine.manufacturer"
+          variant            = "outlined"
+          clearable
+        )
+      v-col.v-col-6
+        v-text-field(
+          label              = "MW Rating"
+          type="number"
+          variant            = "outlined"
+          v-model            = "turbine.mwRating"
+          clearable
+        )
+    v-row.mt-2(
+      v-if = "canCreateOrUpdateTurbine"
+    )
+      v-col.v-col-6
+        v-text-field(
+          type               = "number"
+          label              = "Latitude"
+          variant            = "outlined"
+          v-model            = "turbine.lat"
+          clearable
+        )
+      v-col.v-col-6
+        v-text-field(
+          type               = "number"
+          label              = "Longitude"
+          variant            = "outlined"
+          v-model            = "turbine.lng"
+          clearable
+        )
+    v-row.my-2
+      v-col.v-col-2(v-if="createMode && canCreateOrUpdateTurbine")
+        v-btn(
+          @click    = "handleCreateTurbine"
+          :loading  = "isCreatingTurbine"
+          color     = "primary"
+          variant   = "flat"
+          block
+        ) Create Turbine
+      v-col.v-col-2(v-if="!createMode && canCreateOrUpdateTurbine")
+        v-btn(
+          @click    = "handleUpdateTurbine"
+          color     = "primary"
+          :loading  = "isUpdatingTurbine"
+          variant   = "flat"
+          block
+        ) Update Turbine
+      v-col.v-col-2(v-if="!createMode && canCreateOrUpdateTurbine")
+        v-btn(
+          @click    = "deleteDialog = true"
+          color     = "error"
+          variant   = "flat"
+          :loading  = "isDeletingTurbine"
+          block
+        ) Delete Turbine
+      v-col.ml-2.v-col-2(v-if = "canCreateOrUpdateTurbine")
+        v-btn(
+          @click    = "handleClearForm"
+          color     = "error"
+          variant   = "flat"
+          block
+        ) {{ createMode ? 'Clear Form' : 'Cancel' }}
+    v-data-table.elevation-1(
+      :headers        = "headers"
+      :items          = "turbines"
+      :items-per-page = "10"
+      @click:row      = "($event, row) => handleClickRow(row.item)"
+      class           = "elevation-1"
+    )
+v-dialog(
+  v-model   = "deleteDialog"
+  max-width = "300"
+)
+  v-card
+    v-card-title
+      h2 Delete Turbine
+    v-card-text
+      p Are you sure you want to delete this turbine?
+    v-card-actions
+      v-row
+        v-col.v-col-6
+          v-btn(
+            @click = "handleDeleteTurbine()"
+            color  = "error"
+            variant = "flat"
+            block
+          ) Delete
+        v-col.v-col-6
+          v-btn(
+            @click = "deleteDialog = false"
+            color  = "primary"
+            variant = "flat"
+            block
+          ) Cancel
