@@ -1,0 +1,52 @@
+v-container.fill-height.background(
+  fluid
+)
+  v-row.justify-center
+    v-col.v-col-md-3
+      v-card.text-center.pa-4
+        v-row.fill-height
+          v-col
+            v-btn(
+              type         = "button"
+              width        = "150px"
+              height       = "100px"
+              @click       = "handleTurbinesClick"
+              color        = "primary"
+              text         = "Turbines"
+              prepend-icon = "mdi-wind-turbine"
+              stacked
+            )
+          v-col
+            v-btn(
+              type         = "button"
+              @click       = "handleFindingsClick"
+              width        = "150px"
+              height       = "100px"
+              color        = "primary"
+              text         = "Findings"
+              prepend-icon = "mdi-magnify"
+              stacked
+            )
+        v-row.fill-height.align-center
+          v-col
+            v-btn(
+              type         = "button"
+              @click       = "handleInspectionsClick"
+              width        = "150px"
+              height       = "100px"
+              color        = "primary"
+              text         = "Inspections"
+              prepend-icon = "mdi-file-search"
+              stacked
+            )
+          v-col
+            v-btn(
+              type         = "button"
+              @click       = "handleRepairPlansClick"
+              width        = "150px"
+              height       = "100px"
+              color        = "primary"
+              text         = "Repair Plans"
+              prepend-icon = "mdi-hammer"
+              stacked
+            )
